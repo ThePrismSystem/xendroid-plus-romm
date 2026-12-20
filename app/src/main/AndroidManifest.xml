@@ -42,7 +42,7 @@
          Performance/Battery modes) and OEM game boosters key off it; game_mode_config says what
          the platform may and may not do to a session (no downscaling, no FPS override). -->
     <application
-        android:name="xendroid.compose.Application"
+        android:name="xendroid.compose.romm.RomMApplication"
         android:localeConfig="@xml/locales_config"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
@@ -77,6 +77,12 @@
                 <data
                     android:scheme="xendroid"
                     android:host="join" />
+            </intent-filter>
+            <!-- RomM: a game in RomM, romm://<file id>/<file name> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="romm" />
             </intent-filter>
         </activity>
         <!-- SP1-C: the emulator host. Separate :emu process (libe.so is single-shot
@@ -117,6 +123,11 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- RomM: the games in RomM, for the game's process. -->
+        <provider
+            android:name="io.github.theprismsystem.romm.RomMFilesProvider"
+            android:authorities="${applicationId}.romm"
+            android:exported="false" />
         <!-- No android:process on purpose: must land in the main process. -->
         <service
             android:name="xendroid.compose.core.MainAliveService"

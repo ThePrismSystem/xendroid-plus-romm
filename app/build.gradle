@@ -39,6 +39,8 @@ def buildBaseCommit = buildIdentity.getProperty('base') ?: (project.findProperty
 def buildChangeset = buildIdentity.getProperty('changeset') ?: (buildIdentityFile.isFile() ? '' : 'unknown')
 // Published builds get their SemVer from CI (tools/release_version.py: "1.2.0", or
 // "1.3.0-preview.88"); the others are named after their commit.
+// RomM: the XenDroid release that this fork is based on, the number in its tag.
+def xendroidVersion = 261
 def buildVersionName = project.findProperty('xendroidVersionName') ?: project.findProperty('gitHash') ?:
     (buildChangeset ? "${buildBaseCommit}+local.${buildChangeset}" : buildBaseCommit)
 
@@ -70,14 +72,15 @@ android {
     ndkVersion '29.0.14206865'
 
     defaultConfig {
-        applicationId 'xendroid.compose'
+        applicationId 'io.github.theprismsystem.xendroidromm' // RomM: installs beside XenDroid
         // 29+ matches :emulator-core (native ELF TLS in libe.so).
         minSdk 29
         targetSdk 35
-        // CI passes a monotonic number (-PxendroidVersionCode=<run number>); local builds
-        // stay 1, which the updater treats as "unordered, never offer an update".
-        versionCode((project.findProperty('xendroidVersionCode') ?: '1') as String as int)
-        versionName buildVersionName
+        // Local builds stay 1, which the updater treats as "unordered, never offer an update".
+        // RomM: XenDroid's number and this fork's release of it (-Promm.release)
+        def rommRelease = (project.findProperty('romm.release') ?: '0') as String as int
+        versionCode(rommRelease > 0 ? xendroidVersion * 100 + rommRelease : 1)
+        versionName rommRelease > 0 ? "${xendroidVersion}-romm.${rommRelease}" : buildVersionName
         buildConfigField 'String', 'BUILD_BASE_COMMIT', "\"${buildBaseCommit}\""
         // Empty for a clean checkout (CI); otherwise the digest of uncommitted changes.
         buildConfigField 'String', 'BUILD_CHANGESET', "\"${buildChangeset}\""
@@ -86,9 +89,13 @@ android {
         // native helpers of AndroidX libraries made the APK claim armeabi-v7a/x86/x86_64
         // too, so such devices installed it and crashed loading the core.
         ndk { abiFilters 'arm64-v8a' }
-        // Release feed of the regular .fork package; "" disables the update check.
+        // RomM: for the RomM kit's libromm-kit.so.
+        externalNativeBuild {
+            cmake { arguments '-DANDROID_STL=c++_static', "-DROMM_LIBS=${rootProject.file('romm/sdk/lib')}" }
+        }
+        // Release feed of this package; "" disables the update check.
         buildConfigField 'String', 'UPDATE_REPOSITORY',
-            "\"${project.findProperty('xendroidUpdateRepo') ?: 'phforner0/Xendroid-Fork-main'}\""
+            "\"${project.findProperty('xendroidUpdateRepo') ?: 'ThePrismSystem/xendroid-plus-romm'}\""
         // C04: the read-only compatibility catalog. Off ("") until there is a publisher: an
         // https URL and its P-256 public keys as "keyId:<base64 X.509>,..." (see the status doc).
         buildConfigField 'String', 'CATALOG_URL', "\"${project.findProperty('xendroidCatalogUrl') ?: ''}\""
@@ -102,6 +109,14 @@ android {
         main {
             assets.srcDir(files(gamePatchesGenDir).builtBy(syncGamePatches))
             assets.srcDir(files(engineLicensesDir).builtBy(syncEngineLicenses))
+            jniLibs.srcDir(rootProject.file('romm/sdk/lib')) // RomM: libromm.so from build-libromm.sh
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path rootProject.file('external/RomM-On-Demand/android/native/CMakeLists.txt')
+            version '3.30.3'
         }
     }
 
@@ -185,8 +200,9 @@ android {
 release {
     // -PxendroidReleaseIdSuffix=.fork.opt installs a test build alongside the
     // regular one; -PxendroidReleaseDebuggable allows run-as/simpleperf on it.
-    applicationIdSuffix project.findProperty('xendroidReleaseIdSuffix') ?: '.fork'
+    applicationIdSuffix project.findProperty('xendroidReleaseIdSuffix') ?: ''
     debuggable project.hasProperty('xendroidReleaseDebuggable')
+    signingConfig signingConfigs.debug // RomM: so that it installs; the workflow signs releases again
     minifyEnabled false
     shrinkResources false
       }
@@ -202,6 +218,10 @@ androidComponents {
 
 dependencies {
     implementation project(':emulator-core')
+    implementation project(':romm-kit')
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.fragment:fragment-ktx:1.8.6'
+    implementation 'com.google.android.material:material:1.12.0'
 
     implementation platform(libs.compose.bom)
     implementation libs.compose.ui

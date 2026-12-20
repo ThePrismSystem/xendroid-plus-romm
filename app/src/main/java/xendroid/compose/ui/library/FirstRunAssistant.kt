@@ -69,6 +69,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.ui.design.xdBackdrop
 import xendroid.compose.R
 import xendroid.compose.core.AllFilesAccess
@@ -161,8 +162,11 @@ fun FirstRunAssistant(
                     Column(Modifier.widthIn(max = 680.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         when (step) {
                             FirstRunStep.PHONE -> PhoneStep(folderReady)
-                            FirstRunStep.GAMES -> GamesStep(folderReady, folders, gamesFound, scanning, covers, onChooseFolder, onCreateStandard,
-                                onChangeFolder, onRemoveFolder)
+                            FirstRunStep.GAMES -> {
+                                GamesStep(folderReady, folders, gamesFound, scanning, covers, onChooseFolder, onCreateStandard,
+                                    onChangeFolder, onRemoveFolder)
+                                RomMStep()
+                            }
                             FirstRunStep.LOCALE -> LocaleStep()
                             FirstRunStep.PROFILE -> ProfileStep(activeProfile, onCreateProfile, onOpenProfiles)
                             FirstRunStep.USE -> UseStep()
@@ -368,6 +372,17 @@ private fun GamesStep(folderReady: Boolean, folders: List<String>, gamesFound: I
                 }
             }
         }
+    }
+}
+
+/** RomM: the games on a server, beside those in a folder or instead of them. */
+@Composable
+private fun RomMStep() {
+    val context = LocalContext.current
+    XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.romm_title), icon = XdIcons.cloud) {
+        Text(stringResource(R.string.romm_lead), style = XdText.note, color = Xd.colors.fg3)
+        XdButton(stringResource(if (RomMLibrary.isSignedIn) R.string.romm_open else R.string.romm_sign_in),
+            { RomMLibrary.openSettings(context) }, kind = XdButtonKind.SECONDARY, icon = XdIcons.cloud)
     }
 }
 

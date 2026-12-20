@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="romm_title">RomM</string>
+    <string name="romm_lead">Jogue os jogos do seu servidor RomM, com os saves deles.</string>
+    <string name="romm_open">Abrir o RomM</string>
+    <string name="romm_sign_in">Entrar no RomM</string>
+    <string name="romm_saves">Saves no RomM</string>
+    <string name="romm_saves_note">Escolha um dos saves do servidor</string>
+    <string name="romm_unreachable">O RomM está fora de alcance, então %1$s não pode começar agora.</string>
+    <string name="romm_file_access">O Xendroid+ guarda os dados no armazenamento compartilhado. Permita o acesso a todos os arquivos e abra o jogo de novo.</string>
+</resources>

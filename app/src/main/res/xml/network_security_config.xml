@@ -5,5 +5,11 @@
         instances, local signaling, or XboxUnity http cover redirects). All built-in app
         defaults remain strictly HTTPS.
     -->
-    <base-config cleartextTrafficPermitted="true" />
+    <!-- RomM: a server at home often has a certificate that the user installed. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
 </network-security-config>

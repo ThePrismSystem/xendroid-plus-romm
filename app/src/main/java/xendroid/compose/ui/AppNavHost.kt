@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import xendroid.compose.R
 import xendroid.compose.core.EmuProcessLink
 import xendroid.compose.core.MultiplayerDesyncGuard
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.core.StagedP2pInviteStore
 import xendroid.compose.core.SystemLink
 import xendroid.compose.ui.design.NoteTone
@@ -348,7 +349,7 @@ fun AppNavHost(
             val library: GameLibraryViewModel = viewModel(libraryEntry, factory = container.libraryViewModelFactory())
             val compressVm: GameCompressViewModel = viewModel(libraryEntry, factory = container.gameCompressViewModelFactory())
             val state by library.state.collectAsStateWithLifecycle()
-            val key = entry.arguments?.getString("key")?.let { Uri.decode(it) }
+            val key = entry.arguments?.getString("key") // already decoded
             val game = (state as? xendroid.compose.ui.library.LibraryUiState.Loaded)?.games?.firstOrNull { it.stableId == key }
             val back = entry.backOnce(nav)
             if (game == null) {
@@ -592,7 +593,7 @@ fun AppNavHost(
                     launchScope.launch {
                         runCatching {
                             EmuProcessLink.killStaleEmu(context)
-                            context.startActivity(lib.buildLaunchIntent(game, autoHostP2p = autoHostP2p))
+                            context.startActivity(RomMLibrary.start(context, game.launchUri, lib.buildLaunchIntent(game, autoHostP2p = autoHostP2p)))
                         }
                     }
                 },
@@ -639,7 +640,7 @@ fun AppNavHost(
                                 }
                                 runCatching {
                                     EmuProcessLink.killStaleEmu(context)
-                                    context.startActivity(library.buildLaunchIntent(matchedGame))
+                                    context.startActivity(RomMLibrary.start(context, matchedGame.launchUri, library.buildLaunchIntent(matchedGame)))
                                 }
                             }
                         },

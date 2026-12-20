@@ -34,6 +34,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.ui.design.xdBackdrop
 import xendroid.compose.R
 import xendroid.compose.core.AllFilesAccess
@@ -347,7 +348,7 @@ fun GameLibraryScreen(
             val shown = data.shown(filter, query)
             val selected = shown.firstOrNull { it.stableId == selectedId } ?: shown.firstOrNull()
             LaunchedEffect(selected?.identityKey) { selected?.let { viewModel.loadDetails(it) } }
-            PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = { viewModel.refresh() }, modifier = Modifier.fillMaxSize()) {
+            PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = { RomMLibrary.refresh(); viewModel.refresh() }, modifier = Modifier.fillMaxSize()) {
                 LibraryTouch(
                     data, filter, { filterKey = it.key }, query, { query = it }, density,
                     { density = it; CoverDensityStore.write(context, it) }, viewModel::setSort,
@@ -375,7 +376,7 @@ fun GameLibraryScreen(
         onAddFolder = { menuOpen = false; startRealPathMode() },
         onFolders = { menuOpen = false; openFolders() },
         onMissing = { menuOpen = false; missingOpen = true },
-        onRescan = { menuOpen = false; viewModel.refresh() },
+        onRescan = { menuOpen = false; RomMLibrary.refresh(); viewModel.refresh() },
         onSetup = { menuOpen = false; assistantOpen = true },
         onUserData = { menuOpen = false; openUserData(context) },
         onUpdates = { menuOpen = false; onOpenUpdates() },
@@ -405,12 +406,14 @@ private fun LibraryMenu(
     onUserData: () -> Unit,
     onUpdates: () -> Unit,
 ) {
+    val context = LocalContext.current
     XdSheet(onDismiss = onDismiss, title = stringResource(R.string.lib_title)) {
         Column {
             if (AllFilesAccess.isSupported) {
                 XdMenuItem(stringResource(R.string.lib_menu_add_folder), onAddFolder, icon = XdIcons.plus)
                 XdMenuItem(stringResource(R.string.lib_menu_folders), onFolders, icon = XdIcons.folder)
             }
+            XdMenuItem(stringResource(R.string.romm_title), { onDismiss(); RomMLibrary.openSettings(context) }, icon = XdIcons.cloud)
             if (missingCount > 0) XdMenuItem(stringResource(R.string.lib_menu_missing, missingCount), onMissing, icon = XdIcons.inbox)
             XdMenuItem(stringResource(R.string.xd_lib_rescan), onRescan, icon = XdIcons.refresh)
             XdMenuItem(stringResource(R.string.lib_menu_setup), onSetup, icon = XdIcons.wand)
@@ -450,9 +453,12 @@ private fun LibraryEmpty(
                         CircularProgressIndicator(color = c.acc)
                         ScanProgressRow(viewModel)
                     }
-                    LibraryUiState.NoFolder ->
+                    LibraryUiState.NoFolder -> {
                         if (AllFilesAccess.isSupported) EmptyAction(stringResource(R.string.lib_no_folder), setFolder, startRealPathMode)
                         else EmptyAction(stringResource(R.string.lib_needs_android11), null) {}
+                        XdButton(stringResource(if (RomMLibrary.isSignedIn) R.string.romm_open else R.string.romm_sign_in),
+                            { RomMLibrary.openSettings(context) }, kind = XdButtonKind.SECONDARY, icon = XdIcons.cloud)
+                    }
                     LibraryUiState.PermissionLost -> EmptyAction(stringResource(R.string.lib_access_lost), setFolder, startRealPathMode)
                     is LibraryUiState.Error -> EmptyAction(state.message, stringResource(R.string.common_retry)) { viewModel.refresh() }
                     is LibraryUiState.Loaded -> {

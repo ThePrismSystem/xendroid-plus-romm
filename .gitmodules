@@ -130,3 +130,7 @@
 [submodule "third_party/game-patches"]
 	path = patches/xenia-canary
 	url = https://github.com/xenia-canary/game-patches
+[submodule "external/RomM-On-Demand"]
+	path = external/RomM-On-Demand
+	url = https://github.com/ThePrismSystem/RomM-On-Demand.git
+	branch = feat/watermelonds-host

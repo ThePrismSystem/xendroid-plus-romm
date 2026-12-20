@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import xendroid.compose.romm.RomMLibrary
 
 /** Backstop for a pathological tree; symlink loops are already cut by canonical paths. */
 private const val MAX_SCAN_DEPTH = 12
@@ -67,7 +68,8 @@ class GameLibraryRepository(
      *  once on a cold start while the real scan runs. Unverified: a file may be gone since. */
     suspend fun cachedGames(): List<Game> = withContext(Dispatchers.IO) {
         val roots = prefs.gameDirPaths.firstOrNull().orEmpty()
-        if (roots.isEmpty()) emptyList() else GameMetadataCache.gamesUnder(metadataCache.peek(), roots)
+        val found = if (roots.isEmpty()) emptyList() else GameMetadataCache.gamesUnder(metadataCache.peek(), roots)
+        found + RomMLibrary.games(found)
     }
 
     /** Validates the path is a readable directory FIRST so a later scan can't fail
@@ -124,10 +126,21 @@ class GameLibraryRepository(
         scanMutex.withLock {
             val job = coroutineContext[Job]
             try {
-                scanLocked { job?.ensureActive() }
+                withRomM(scanLocked { job?.ensureActive() })
             } finally {
                 _progress.value = null
             }
+        }
+    }
+
+    /** RomM: the games on the server join those on the device, which may have none. */
+    private suspend fun withRomM(scanned: ScanResult): ScanResult {
+        val found = scanned as? ScanResult.Games
+        val games = RomMLibrary.games(found?.games.orEmpty())
+        return when {
+            games.isEmpty() -> scanned
+            found != null -> found.copy(games = (found.games + games).sortedBy { it.name.lowercase() })
+            else -> ScanResult.Games(games, unavailableRoots = prefs.gameDirPaths.firstOrNull().orEmpty())
         }
     }
 
@@ -144,6 +157,7 @@ class GameLibraryRepository(
      *  MUST run off the main thread: these mmap the file. */
     suspend fun readTitleId(ctx: Context, game: Game): String? = withContext(Dispatchers.IO) {
         game.titleId?.takeIf { it.isNotBlank() && it != "00000000" }?.let { return@withContext it }
+        if (RomMLibrary.isInRomM(game)) return@withContext RomMLibrary.titleIdOf(game)
         when (game.format) {
             GameFormat.GOD -> metadata.readGodPath(game.launchUri)?.titleId
             GameFormat.STFS -> metadata.readContentHeader(game.launchUri)?.titleId

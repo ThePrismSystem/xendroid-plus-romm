@@ -1,5 +1,6 @@
 package xendroid.compose.ui.library
 
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.core.R
 import android.content.Context
 import android.content.Intent
@@ -603,6 +604,7 @@ class GameLibraryViewModel(
             }.onFailure { Log.w("GameLibrary", "Updating patch copies failed", it) }
         }
         _state.value = next
+        if (next is LibraryUiState.Loaded) loadRomMCovers(next.games)
         // A warm-cache rescan finishes faster than the PullToRefreshBox reveal animation,
         // which leaves the indicator visually stuck; hold it to a floor so it settles before
         // retracting (pull-to-refresh only -- the cold load shows the full-screen spinner).
@@ -787,7 +789,7 @@ class GameLibraryViewModel(
         game.discNumber > 0 && game.discCount > 1 ->
             appContext.getString(xendroid.compose.R.string.lib_disc_of, game.discNumber, game.discCount)
         game.discNumber > 0 -> appContext.getString(xendroid.compose.R.string.lib_disc, game.discNumber)
-        else -> java.io.File(game.launchUri).name
+        else -> java.io.File(RomMLibrary.pathOf(game.launchUri)).name
     }
 
     /** Coil model for a game's tile: the user's cover, else the icon extracted from this file,
@@ -807,11 +809,18 @@ class GameLibraryViewModel(
     }
 
     private fun coverFile(game: Game): File? =
-        covers.displayCover(game.titleId, game.iconCacheName?.let { iconCache.fileFor(it) })
+        covers.customFor(game.titleId) ?: RomMLibrary.coverOf(game) ?: covers.displayCover(game.titleId, game.iconCacheName?.let { iconCache.fileFor(it) })
 
     /** Bumped when a cover changes, so tiles drop the model they remembered. */
     private val _coverRevision = MutableStateFlow(0)
     val coverRevision: StateFlow<Int> = _coverRevision.asStateFlow()
+
+    /** RomM: the covers that aren't on the device yet are downloaded, and the tiles drawn again. */
+    private fun loadRomMCovers(games: List<Game>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (RomMLibrary.loadCovers(games)) _coverRevision.update { it + 1 }
+        }
+    }
 
     fun hasCustomCover(game: Game): Boolean = covers.customFor(game.titleId) != null
 
@@ -943,7 +952,8 @@ class GameLibraryViewModel(
     fun createShortcut(game: Game) {
         if (!isPinShortcutSupported || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val sm = appContext.getSystemService<ShortcutManager>() ?: return
-        val intent = buildLaunchIntent(game, consumeStagedInvite = false).apply { action = Intent.ACTION_VIEW }
+        val intent = RomMLibrary.shortcut(appContext, game)
+            ?: buildLaunchIntent(game, consumeStagedInvite = false).apply { action = Intent.ACTION_VIEW }
         // No resolving host yet; don't pin a shortcut that goes nowhere.
         if (intent.resolveActivity(appContext.packageManager) == null) return
         val icon = coverFile(game)
@@ -962,7 +972,10 @@ class GameLibraryViewModel(
 
     // Last in the class: refresh() starts a coroutine on Main.immediate that reads properties
     // declared above, which must be initialized first.
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch { RomMLibrary.changes.collect { refresh() } }
+    }
 }
 
 /** Round 2: the runs a game sheet offers to pick from in Performance. */
