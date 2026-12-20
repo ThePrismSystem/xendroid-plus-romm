@@ -11,6 +11,12 @@ class ReleaseTagsTest {
         assertNull(parseReleaseTag("v1.0"))
     }
 
+    @Test fun thisForksReleasesAreNumberedByTheReleaseTheyAreBasedOn() {
+        assertEquals(ReleaseTag(26102, "romm.2"), parseReleaseTag("261-romm.2"))
+        assertNull(parseReleaseTag("261-romm"))
+        assertTrue(isUpdateFor(ReleaseTag(26201, "romm.1"), installedVersionCode = 26102, installedCommit = "1a2b3c4d"))
+    }
+
     @Test fun onlyAStrictlyNewerNumberedBuildIsAnUpdate() {
         val release = ReleaseTag(42, "1a2b3c4d")
         assertTrue(isUpdateFor(release, installedVersionCode = 41, installedCommit = "99999999"))

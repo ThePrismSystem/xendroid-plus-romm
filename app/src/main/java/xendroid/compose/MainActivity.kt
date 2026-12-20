@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.annotation.SuppressLint
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import xendroid.compose.core.EmulatorRuntime
@@ -37,6 +37,7 @@ import xendroid.compose.ui.library.ACTION_LAUNCH_GAME
 import xendroid.compose.ui.library.EXTRA_GAME_URI
 import xendroid.compose.core.SessionLogs
 import xendroid.compose.core.SystemLink
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.saves.BackupSync
 import kotlinx.coroutines.Job
 import xendroid.compose.ui.AppNavHost
@@ -55,7 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() { // RomM: for its saves dialog
 
     companion object {
         // One rotation per main-process lifetime = the app-session boundary.
@@ -173,7 +174,11 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         relaunchIfAsked(intent)
         handleJoinIntent(intent)
+        gameInRomM(intent)?.let(::startFrontendGame)
     }
+
+    /** RomM: the game on the server that another app or a shortcut asks for. */
+    private fun gameInRomM(request: Intent?): String? = request?.data?.let { RomMLibrary.openable(this, it) }
 
     private fun handleJoinIntent(request: Intent?): Boolean {
         val rawUri = request?.dataString ?: return false
@@ -229,6 +234,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun startFrontendGame(game: String) {
+        if (RomMLibrary.needsFileAccess(this, game)) return
+        val launch = Intent(ACTION_LAUNCH_GAME).apply {
+            setPackage(packageName)
+            putExtra(EXTRA_GAME_URI, game)
+            if (game.startsWith("content://")) {
+                clipData = android.content.ClipData.newRawUri("game", android.net.Uri.parse(game))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+        startActivity(RomMLibrary.start(this, game, launch))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // First, under every Back the screens add; without an owner, so it is never re-added
@@ -244,19 +262,9 @@ class MainActivity : ComponentActivity() {
         // :emu to end (relaunchIfAsked below), so it is not a hand-off.
         val relaunch = intent?.action == EmulatorHostActivity.ACTION_RELAUNCH_GAME
         val joinLink = SystemLink.parseJoinUri(intent?.dataString) != null
-        val frontendGame = if (relaunch || joinLink) null else FrontendLaunch.resolveForHandOff(this, intent)
-        if (frontendGame != null) {
-            startActivity(
-                Intent(ACTION_LAUNCH_GAME).apply {
-                    setPackage(packageName)
-                    putExtra(EXTRA_GAME_URI, frontendGame)
-                    if (frontendGame.startsWith("content://")) {
-                        clipData = android.content.ClipData.newRawUri("game", android.net.Uri.parse(frontendGame))
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                }
-            )
-        }
+        val frontendGame = if (relaunch || joinLink) null
+            else gameInRomM(intent) ?: FrontendLaunch.resolveForHandOff(this, intent)
+        if (frontendGame != null) startFrontendGame(frontendGame)
 
         if (!sessionRotated.getAndSet(true)) {
             val appContext = applicationContext

@@ -94,6 +94,7 @@ private object Ids {
     const val UI = SettingsSectionIds.INTERFACE
     const val LANGUAGE = SettingsSectionIds.LANGUAGE
     const val DATA = SettingsSectionIds.DATA
+    const val ROMM = "app:romm"
     const val UPDATES = "app:upd"
     const val COMMUNITY = "app:comm"
     const val DIAGNOSTICS = "app:diag"
@@ -207,6 +208,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
         add(XdSection(Ids.LANGUAGE, stringResource(R.string.xd_set_language), XdIcons.globe) {
             AppLanguageOption()
             XdLink(stringResource(R.string.xd_set_language_console), { section = "set:${xendroid.compose.settings.SettingGroup.SYSTEM.name}" })
+        })
+        add(XdSection(Ids.ROMM, stringResource(R.string.romm_title), XdIcons.cloud) {
+            XdCard {
+                Text(stringResource(R.string.romm_lead), style = XdText.note, color = Xd.colors.fg3)
+                XdButton(stringResource(R.string.romm_open), { xendroid.compose.romm.RomMLibrary.openSettings(context) }, size = XdButtonSize.SM, icon = XdIcons.cloud)
+            }
         })
         add(XdSection(Ids.DATA, stringResource(R.string.xd_set_data), XdIcons.save) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

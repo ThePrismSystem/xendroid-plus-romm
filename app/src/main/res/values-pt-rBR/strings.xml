@@ -9,7 +9,7 @@
     <string name="hud_zerofg_output_active">saída ativa</string>
     <string name="hud_zerofg_waiting">aguardando saída</string>
     <string name="hud_zerofg_output_rate">%1$s saídas/s</string>
-    <string name="app_name">Xendroid+</string>
+    <string name="app_name">Xendroid+ RomM</string>
 
     <!-- U02: menu em jogo. Mesmos nomes e marcadores (%1$s, %1$d…) do values/strings.xml. -->
     <string name="menu_open">Abrir menu</string>

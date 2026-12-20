@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.R
 import xendroid.compose.core.FrontendLaunch
 import xendroid.compose.data.Game
@@ -411,6 +412,7 @@ private fun MoreSheet(
     onExportFrontendShortcut: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     val custom = remember(game.identityKey) { library.hasCustomCover(game) }
     XdSheet(onDismiss = onDismiss, title = game.name) {
         Column {
@@ -419,6 +421,8 @@ private fun MoreSheet(
                     subtitle = stringResource(R.string.lib_change_cover_note))
                 if (custom) XdMenuItem(stringResource(R.string.lib_own_icon), { onDismiss(); actions.ownIcon(game) }, icon = XdIcons.reset)
             }
+            if (RomMLibrary.canPickSaves(game)) XdMenuItem(stringResource(R.string.romm_saves), { onDismiss(); RomMLibrary.pickSaves(context, game) },
+                icon = XdIcons.cloud, subtitle = stringResource(R.string.romm_saves_note))
             XdMenuItem(stringResource(R.string.lib_collections), { onDismiss(); actions.editCollections(game) }, icon = XdIcons.layers)
             if (actions.canShortcut) XdMenuItem(stringResource(R.string.lib_shortcut), { onDismiss(); actions.shortcut(game) }, icon = XdIcons.link)
             XdMenuItem(
@@ -427,7 +431,7 @@ private fun MoreSheet(
                 icon = XdIcons.upload,
                 subtitle = stringResource(R.string.xd_export_frontend_shortcut_sub),
             )
-            if (GameCompressViewModel.canCompressFormat(game.format)) XdMenuItem(stringResource(R.string.lib_compress), { onDismiss(); actions.compress(game) }, icon = XdIcons.zip)
+            if (GameCompressViewModel.canCompressFormat(game.format) && !RomMLibrary.isInRomM(game)) XdMenuItem(stringResource(R.string.lib_compress), { onDismiss(); actions.compress(game) }, icon = XdIcons.zip)
             XdMenuItem(stringResource(R.string.xd_game_rate), { onDismiss(); actions.rate(game) }, icon = XdIcons.shield)
         }
     }

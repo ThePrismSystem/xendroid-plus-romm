@@ -14,6 +14,7 @@ import java.io.InputStream
 import java.net.URI
 import java.net.URLDecoder
 import java.util.Locale
+import xendroid.compose.romm.RomMLibrary
 
 typealias ShortcutTarget = FrontendLaunch.ShortcutTarget
 
@@ -231,7 +232,8 @@ object FrontendLaunch {
         return if (forHandOff) {
             realPath ?: rawUriString
         } else {
-            realPath ?: fdPassthrough(context, uri)
+            // RomM: the core opens a game in RomM by its address, more than once; a descriptor can't be.
+            realPath ?: rawUriString.takeIf(RomMLibrary::isInRomM) ?: fdPassthrough(context, uri)
         }
     }
 

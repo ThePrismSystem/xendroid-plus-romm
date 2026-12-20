@@ -32,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.R
 import xendroid.compose.compatibility.CompatStatus
 import xendroid.compose.core.EmuProcessLink
@@ -106,7 +107,7 @@ class GameActions internal constructor(
     fun play(game: Game, options: LaunchOptions? = null) {
         if (preparing || playAs != null) return
         // The list may be last time's (L09) or older than a file manager's change.
-        if (!java.io.File(game.launchUri).exists()) {
+        if (!RomMLibrary.isInRomM(game) && !java.io.File(game.launchUri).exists()) {
             toast.show(context.getString(R.string.lib_game_moved, game.name))
             vm.refresh()
             return
@@ -141,10 +142,14 @@ class GameActions internal constructor(
     }
 
     private fun prepareAndLaunch(game: Game, options: LaunchOptions?, xexChosen: Boolean = false) {
-        if (preparing) return
+        if (preparing || RomMLibrary.needsFileAccess(context, game.launchUri)) return
         preparing = true
         scope.launch {
             try {
+                if (!RomMLibrary.canRead(game)) {
+                    toast.show(context.getString(R.string.romm_unreachable, game.name))
+                    return@launch
+                }
                 if (!xexChosen && options?.launchModule == null) {
                     val targets = withContext(Dispatchers.IO) {
                         MultiXexScanner.discover(game.launchUri, game.titleId)
@@ -177,7 +182,7 @@ class GameActions internal constructor(
             if (options != null && args == null) { toast.show(context.getString(R.string.lib_launch_prepare_failed)); return@launch }
             runCatching {
                 EmuProcessLink.killStaleEmu(context)
-                val intent = vm.buildLaunchIntent(game, args.orEmpty())
+                val intent = RomMLibrary.start(context, game.launchUri, vm.buildLaunchIntent(game, args.orEmpty()))
                 // The Xbox 360 Experience fades the dashboard out and the loading page in, in place of the system's slide.
                 val move = if (XdSkin.x360) ActivityOptions.makeCustomAnimation(context, R.anim.x360_launch_in, R.anim.x360_launch_out).toBundle() else null
                 context.startActivity(intent, move)

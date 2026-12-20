@@ -584,7 +584,7 @@ internal fun gameStyle(size: Dp, weight: FontWeight = FontWeight.Normal): TextSt
 
 /** The file or folder a game is read from, by its name. */
 private fun gameFileName(game: Game): String {
-    val parts = game.launchUri.trimEnd('/', '\\').split('/', '\\')
+    val parts = xendroid.compose.romm.RomMLibrary.pathOf(game.launchUri).trimEnd('/', '\\').split('/', '\\')
     // An extracted game's path ends at its default.xex: the folder round it is the game's own.
     return (if (game.format == GameFormat.XEX_FOLDER) parts.getOrNull(parts.size - 2) else parts.lastOrNull()) ?: game.launchUri
 }

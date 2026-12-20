@@ -17,4 +17,32 @@
         <!-- Black until the first page draws (the game's process is starting): no grey flash between the library and the loading page. -->
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+
+    <!-- RomM's screens (its settings, a game's start), in XdTheme's colors. -->
+    <style name="Theme.xendroid.RomM" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF74D863</item>
+        <item name="colorOnPrimary">#FF062A08</item>
+        <item name="colorPrimaryContainer">#FF2D4531</item>
+        <item name="colorOnPrimaryContainer">#FFEDF1F3</item>
+        <item name="colorSecondary">#FFB7C2C9</item>
+        <item name="colorOnSecondary">#FF0F1214</item>
+        <item name="colorSecondaryContainer">#FF252B30</item>
+        <item name="colorOnSecondaryContainer">#FFEDF1F3</item>
+        <item name="android:colorBackground">#FF0F1214</item>
+        <item name="colorOnBackground">#FFEDF1F3</item>
+        <item name="colorSurface">#FF0F1214</item>
+        <item name="colorOnSurface">#FFEDF1F3</item>
+        <item name="colorSurfaceVariant">#FF1B2024</item>
+        <item name="colorOnSurfaceVariant">#FFB7C2C9</item>
+        <item name="colorSurfaceContainerLowest">#FF0F1214</item>
+        <item name="colorSurfaceContainerLow">#FF15191C</item>
+        <item name="colorSurfaceContainer">#FF171C1F</item>
+        <item name="colorSurfaceContainerHigh">#FF1B2024</item>
+        <item name="colorSurfaceContainerHighest">#FF252B30</item>
+        <item name="colorOutline">#FF31383E</item>
+        <item name="colorOutlineVariant">#FF1F2429</item>
+        <item name="colorError">#FFFF9EA2</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

@@ -108,7 +108,7 @@ private val api = Retrofit.Builder()
 
 /** The release feed for this build, or null when this package has no published channel. */
 fun updateRepository(): Pair<String, String>? {
-    if (!BuildConfig.APPLICATION_ID.endsWith(".fork")) return null
+    if (!BuildConfig.APPLICATION_ID.endsWith(".xendroidromm")) return null
     val parts = BuildConfig.UPDATE_REPOSITORY.split('/')
     if (parts.size != 2 || parts.any { it.isBlank() }) return null
     return parts[0] to parts[1]

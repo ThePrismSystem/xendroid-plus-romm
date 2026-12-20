@@ -42,6 +42,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.R
 import xendroid.compose.compatibility.CompatCatalog
 import xendroid.compose.data.Game
@@ -286,7 +287,7 @@ class GameCards(
                     },
                     right = {
                         XdCard(title = stringResource(R.string.xd_game_file), icon = XdIcons.disc) {
-                            XdPath(game.launchUri)
+                            XdPath(RomMLibrary.pathOf(game.launchUri))
                             XdKv(listOfNotNull(
                                 stringResource(R.string.xd_game_format) to formatLabel(game.format),
                                 if (game.isMultiDisc) stringResource(R.string.xd_game_discs) to stringResource(R.string.lib_disc_of, game.discNumber, game.discCount) else null,
@@ -330,7 +331,7 @@ class GameCards(
                 subtitle = names.joinToString(", ").ifEmpty { stringResource(R.string.lib_no_collection) }) {
                 XdButton(stringResource(R.string.xd_data_edit), { actions.editCollections(game) }, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
             }
-            if (xendroid.compose.ui.compress.GameCompressViewModel.canCompressFormat(game.format)) XdListRow(stringResource(R.string.lib_compress), icon = XdIcons.zip,
+            if (xendroid.compose.ui.compress.GameCompressViewModel.canCompressFormat(game.format) && !RomMLibrary.isInRomM(game)) XdListRow(stringResource(R.string.lib_compress), icon = XdIcons.zip,
                 subtitle = stringResource(R.string.xd_data_compress_sub)) {
                 XdButton(stringResource(R.string.xd_data_compress), { actions.compress(game) }, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
             }

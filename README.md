@@ -1,3 +1,28 @@
+# This fork: Xendroid+ RomM
+
+Xendroid+ RomM adds [RomM](https://github.com/rommapp/romm) to Xendroid+. Sign in to your RomM server under Settings > RomM, and the Xbox 360 games in your RomM library show up beside the ones in your game folders. A game streams through [RomM-On-Demand](https://github.com/ThePrismSystem/RomM-On-Demand) while you play, so it starts before all of it has arrived.
+
+- It streams `.iso` images. Games in RomM as `.zar`, as folders or as packages don't show up.
+- What was downloaded stays in a cache, and the next start uses that.
+- A game that is both on the device and in RomM shows once, as the local copy.
+- Xendroid+ reads a game's Title ID from the disc. For a game in RomM it does that when you open the game's page or start it. Its own settings and patches are there from then on.
+- Saves sync with RomM, for games on the device too. They are those of the profile that is signed in as player 1. RomM's save comes down before the game starts and the device's save goes up when you quit. When RomM has a save this device hasn't seen, you pick which one to play with; "RomM saves" in a game's menu opens the same choice at any time.
+- Save states stay on the device.
+- "Show RomM Streaming Stats" in the RomM settings shows the download speed and how much of the game is cached.
+
+It installs beside Xendroid+ as its own app (`io.github.theprismsystem.xendroidromm`) and checks this repository for updates. Release tags name the Xendroid+ build they are based on, such as `261-romm.1`. Please don't report problems with this fork to Xendroid+.
+
+Other apps can start a game in RomM by its file ID, with `romm://<file ID>/<name>` as the address.
+
+To build it, get the engine before the APK:
+
+```sh
+git submodule update --init external/RomM-On-Demand
+external/RomM-On-Demand/android/build-libromm.sh arm64-v8a romm/sdk
+```
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/xendroid-plus-logo-dark.png">

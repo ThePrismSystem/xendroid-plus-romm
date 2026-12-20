@@ -26,6 +26,7 @@ import androidx.core.content.FileProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import xendroid.compose.romm.RomMLibrary
 import xendroid.compose.core.AllFilesAccess
 import xendroid.compose.core.EmuProcessLink
 import xendroid.compose.core.EmulatorRuntime
@@ -47,6 +48,8 @@ import xendroid.compose.core.DualScreenDashboard
 import xendroid.compose.core.ExternalGameDisplay
 import xendroid.compose.core.GlitchRecorder
 import xendroid.compose.core.PresenterPerformanceHints
+import io.github.theprismsystem.romm.RomMRemoteGame
+import io.github.theprismsystem.romm.ui.RomMGameOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
@@ -786,8 +789,15 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         xendroid.compose.settings.AppLanguageStore.overrideFor(newBase)?.let { applyOverrideConfiguration(it) }
     }
 
+    /**
+     * RomM, in the app's main process: a game in RomM is read through it, and the saves go up when
+     * this process ends.
+     */
+    private var romm: RomMRemoteGame? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        romm = RomMRemoteGame.begin(this)
         uiScale = xendroid.compose.ui.theme.UiScaleStore.read(this)
         buttonGlyphStyle.value = xendroid.compose.gamepad.ButtonGlyphs.read(this)
         // The in-game menu takes the Xbox 360 Experience's look too; read once per game process.
@@ -809,7 +819,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         gameModeSignal.update(xendroid.compose.core.GamePhase.LOADING)
         watchFold()
         loadingName = intent?.getStringExtra(EXTRA_GAME_NAME)?.take(120)
-        loadingArt.value = xendroid.compose.core.LaunchArt.fromExtra(intent?.getStringExtra(EXTRA_GAME_ART), listOf(filesDir, cacheDir))
+        loadingArt.value = xendroid.compose.core.LaunchArt.fromExtra(intent?.getStringExtra(EXTRA_GAME_ART), listOf(filesDir, cacheDir, RomMLibrary.coverDirectory(this)))
         // The loading screen's chips (driver, frame limit) from the saved settings, at once: the game's own come when its title is known.
         lifecycleScope.launch {
             val early = withContext(Dispatchers.IO) {
@@ -1791,7 +1801,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         // it to relaunch the game went with it. Without that start, leave() as before, so no
         // empty task stays behind.
         runCatching { startActivity(relaunch) }
-            .onSuccess { finish() }
+            .onSuccess { romm?.restarting(); finish() }
             .onFailure { Log.w(TAG, "Starting the game again failed", it); leave() }
     }
 
@@ -2626,6 +2636,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                         if ((guestFrames ?: 0L) > 0L) {
                                             bootStatus.value = null
                                             runPerformance.firstFrame(elapsed.toInt())
+                                            romm?.frameShown()
                                             recordEvent("boot", "first guest frames after $elapsed s")
                                         } else {
                                             bootStatus.value = xendroid.compose.ui.ingame.bootStatus(activeTitle != null,
@@ -3122,6 +3133,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             }
 
         setContentView(compose)
+        romm?.let { RomMGameOverlay.addTo(this, it) }
         sv.requestFocus()
     }
 

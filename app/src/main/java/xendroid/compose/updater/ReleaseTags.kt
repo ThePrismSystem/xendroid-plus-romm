@@ -11,6 +11,10 @@ fun parseReleaseTag(tag: String): ReleaseTag? {
     Regex("v([0-9]{1,9})-([0-9a-fA-F]{7,40})").matchEntire(body)?.let {
         return ReleaseTag(it.groupValues[1].toInt(), it.groupValues[2].lowercase())
     }
+    // RomM: this fork's, <XenDroid's version code>-romm.<release>, numbered as app/build.gradle does.
+    Regex("([0-9]{1,6})-(romm\\.([0-9]{1,2}))").matchEntire(body)?.let {
+        return ReleaseTag(it.groupValues[1].toInt() * 100 + it.groupValues[3].toInt(), it.groupValues[2])
+    }
     Regex("([0-9a-fA-F]{7,40})").matchEntire(body)?.let { return ReleaseTag(null, it.groupValues[1].lowercase()) }
     return null
 }
